@@ -1,0 +1,1040 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Decode & Defend - Cyber Quiz</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;600&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: linear-gradient(135deg, #0a0a0a 0%, #1a1a2e 50%, #16213e 100%);
+            color: #00ffff;
+            font-family: 'Rajdhani', sans-serif;
+            overflow-x: hidden;
+            min-height: 100vh;
+        }
+
+        #bg-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            z-index: -1;
+        }
+
+        .container {
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Header Styles */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 20px;
+            background: rgba(0, 0, 0, 0.8);
+            border-bottom: 2px solid #00ffff;
+            backdrop-filter: blur(10px);
+            flex-wrap: wrap;
+        }
+
+        .logo img {
+            width: 50px;
+            height: 50px;
+            background: linear-gradient(45deg, #ff0080, #00ffff);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Orbitron', monospace;
+            font-weight: 900;
+            font-size: 20px;
+            color: #000;
+            box-shadow: 0 0 20px rgba(0, 255, 255, 0.5);
+        }
+
+        .title {
+            font-family: 'Orbitron', monospace;
+            font-size: clamp(20px, 5vw, 36px);
+            font-weight: 900;
+            text-align: center;
+            background: linear-gradient(45deg, #ff0080, #00ffff, #ffff00);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 30px rgba(0, 255, 255, 0.5);
+            animation: glow 2s ease-in-out infinite alternate;
+            flex: 1;
+            margin: 0 10px;
+        }
+
+        .tagline {
+            font-family: 'Orbitron', monospace;
+            font-size: clamp(12px, 3vw, 18px);
+            font-weight: 400;
+            color: #00ff80;
+            letter-spacing: 1px;
+        }
+
+        @keyframes glow {
+            from { text-shadow: 0 0 30px rgba(0, 255, 255, 0.5); }
+            to { text-shadow: 0 0 40px rgba(255, 0, 128, 0.8), 0 0 50px rgba(0, 255, 255, 0.8); }
+        }
+
+        /* Main Content */
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            padding: 15px;
+        }
+
+        .quiz-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 20px;
+            background: rgba(0, 0, 0, 0.7);
+            border: 1px solid #00ffff;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            backdrop-filter: blur(10px);
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .timer {
+            font-size: clamp(18px, 4vw, 24px);
+            font-weight: 600;
+            color: #ff0080;
+            font-family: 'Orbitron', monospace;
+        }
+
+        .player-name {
+            font-size: clamp(16px, 3.5vw, 20px);
+            color: #00ff80;
+            font-weight: 600;
+        }
+
+        .submit-btn {
+            background: linear-gradient(45deg, #ff0080, #ff4080);
+            border: none;
+            padding: 10px 20px;
+            border-radius: 25px;
+            color: white;
+            font-family: 'Orbitron', monospace;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            opacity: 0.5;
+            font-size: clamp(12px, 3vw, 16px);
+        }
+
+        .submit-btn:enabled {
+            opacity: 1;
+            box-shadow: 0 0 15px rgba(255, 0, 128, 0.5);
+        }
+
+        .submit-btn:hover:enabled {
+            transform: scale(1.05);
+            box-shadow: 0 0 25px rgba(255, 0, 128, 0.8);
+        }
+
+        .question-section {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            background: rgba(0, 0, 0, 0.8);
+            border: 1px solid #00ffff;
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 15px;
+            backdrop-filter: blur(10px);
+            min-height: 60vh;
+        }
+
+        .question {
+            font-size: clamp(18px, 4vw, 24px);
+            font-weight: 600;
+            margin-bottom: 25px;
+            color: #ffffff;
+            text-align: center;
+            line-height: 1.4;
+        }
+
+        .options {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 12px;
+            max-width: 800px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        @media (min-width: 768px) {
+            .options {
+                grid-template-columns: 1fr 1fr;
+                gap: 15px;
+            }
+        }
+
+        .option {
+            background: rgba(0, 0, 0, 0.6);
+            border: 2px solid #333;
+            border-radius: 10px;
+            padding: 15px 18px;
+            color: #ffffff;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: clamp(14px, 3.5vw, 18px);
+            text-align: left;
+            word-wrap: break-word;
+        }
+
+        .option:hover, .option:active {
+            border-color: #00ffff;
+            background: rgba(0, 255, 255, 0.1);
+            transform: translateY(-1px);
+        }
+
+        .option.selected {
+            border-color: #00ff80;
+            background: rgba(0, 255, 128, 0.2);
+            box-shadow: 0 0 15px rgba(0, 255, 128, 0.3);
+        }
+
+        .navigation {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 0;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .nav-btn {
+            background: linear-gradient(45deg, #0066cc, #00ffff);
+            border: none;
+            padding: 10px 20px;
+            border-radius: 25px;
+            color: white;
+            font-family: 'Orbitron', monospace;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            min-width: 100px;
+            font-size: clamp(12px, 3vw, 16px);
+        }
+
+        .nav-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 15px rgba(0, 255, 255, 0.5);
+        }
+
+        .nav-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .question-counter {
+            font-size: clamp(14px, 3.5vw, 18px);
+            color: #00ffff;
+            font-weight: 600;
+            order: -1;
+            width: 100%;
+            text-align: center;
+            margin-bottom: 10px;
+        }
+
+        @media (min-width: 768px) {
+            .question-counter {
+                order: 0;
+                width: auto;
+                margin-bottom: 0;
+            }
+        }
+
+        /* Footer */
+        .footer {
+            text-align: center;
+            padding: 15px;
+            background: rgba(0, 0, 0, 0.8);
+            border-top: 1px solid #00ffff;
+            color: #888;
+            font-size: clamp(10px, 2.5vw, 14px);
+        }
+
+        /* Modal Styles */
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            padding: 20px;
+        }
+
+        .modal-content {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            padding: 30px;
+            border-radius: 20px;
+            border: 2px solid #00ffff;
+            text-align: center;
+            max-width: 500px;
+            width: 100%;
+            box-shadow: 0 0 30px rgba(0, 255, 255, 0.3);
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .modal h2 {
+            font-family: 'Orbitron', monospace;
+            font-size: clamp(20px, 5vw, 28px);
+            margin-bottom: 20px;
+            color: #00ffff;
+        }
+
+        .modal input {
+            width: 100%;
+            padding: 15px;
+            font-size: clamp(14px, 3.5vw, 18px);
+            border: 2px solid #00ffff;
+            border-radius: 10px;
+            background: rgba(0, 0, 0, 0.7);
+            color: #ffffff;
+            margin: 20px 0;
+            font-family: 'Rajdhani', sans-serif;
+        }
+
+        .modal button {
+            background: linear-gradient(45deg, #00ffff, #ff0080);
+            border: none;
+            padding: 15px 30px;
+            border-radius: 25px;
+            color: white;
+            font-family: 'Orbitron', monospace;
+            font-weight: 600;
+            cursor: pointer;
+            font-size: clamp(14px, 3.5vw, 18px);
+            transition: all 0.3s;
+        }
+
+        .modal button:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 20px rgba(0, 255, 255, 0.5);
+        }
+
+        .warning {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(255, 0, 0, 0.9);
+            color: white;
+            padding: 20px;
+            border-radius: 15px;
+            font-size: clamp(16px, 4vw, 20px);
+            font-weight: 600;
+            z-index: 1001;
+            text-align: center;
+            border: 2px solid #ff0000;
+            animation: shake 0.5s ease-in-out;
+            max-width: 90vw;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translate(-50%, -50%) rotate(0deg); }
+            25% { transform: translate(-50%, -50%) rotate(1deg); }
+            75% { transform: translate(-50%, -50%) rotate(-1deg); }
+        }
+
+        .result-screen {
+            text-align: center;
+            padding: 20px;
+        }
+
+        .result-screen h2 {
+            font-family: 'Orbitron', monospace;
+            font-size: clamp(24px, 6vw, 36px);
+            margin-bottom: 10px;
+            color: #00ff80;
+        }
+
+        .result-player {
+            font-size: clamp(16px, 4vw, 20px);
+            color: #00ffff;
+            margin-bottom: 20px;
+            font-family: 'Rajdhani', sans-serif;
+            font-weight: bolder;
+        }
+
+        .result-stats {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 15px;
+            margin: 20px 0;
+        }
+
+        @media (min-width: 480px) {
+            .result-stats {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (min-width: 768px) {
+            .result-stats {
+                grid-template-columns: repeat(4, 1fr);
+            }
+        }
+
+        .stat-card {
+            background: rgba(0, 0, 0, 0.7);
+            border: 1px solid #00ffff;
+            border-radius: 10px;
+            padding: 15px;
+            backdrop-filter: blur(10px);
+        }
+
+        .stat-value {
+            font-size: clamp(20px, 5vw, 32px);
+            font-weight: 700;
+            color: #00ffff;
+            font-family: 'Orbitron', monospace;
+        }
+
+        .stat-label {
+            font-size: clamp(12px, 3vw, 16px);
+            color: #888;
+            margin-top: 5px;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        /* Mobile specific adjustments */
+        @media (max-width: 767px) {
+            body {
+                overflow-y: auto;
+            }
+            
+            .header {
+                padding: 10px 15px;
+            }
+            
+            .main-content {
+                padding: 10px;
+            }
+            
+            .question-section {
+                min-height: 50vh;
+                padding: 15px;
+            }
+            
+            .quiz-info {
+                flex-direction: column;
+                align-items: stretch;
+                text-align: center;
+                gap: 10px;
+            }
+            
+            .quiz-info > * {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <canvas id="bg-canvas"></canvas>
+    
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <div class="logo"><img src="logo.png" alt=""></div>
+            <div class="title">DECODE & DEFEND</div>
+            <div class="tagline">Learn, Decode, Hack</div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="main-content" id="main-content">
+            <div class="quiz-info">
+                <div class="timer" id="timer">Time: 30:00</div>
+                <div class="player-name" id="player-display">Player: </div>
+                <button class="submit-btn" id="submit-btn" disabled>Submit Quiz</button>
+            </div>
+
+            <div class="question-section">
+                <div class="question" id="question-text"></div>
+                <div class="options" id="options-container"></div>
+            </div>
+
+            <div class="navigation">
+                <div class="question-counter" id="question-counter">1 / 50</div>
+                <button class="nav-btn" id="prev-btn" disabled>Previous</button>
+                <button class="nav-btn" id="next-btn">Next</button>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="footer">
+            Copyright - Cybersecurity Club | Designed by Aryan Patnaik
+        </div>
+    </div>
+
+    <!-- Name Input Modal -->
+    <div class="modal" id="name-modal">
+        <div class="modal-content">
+            <h2>Welcome to Decode & Defend</h2>
+            <p>Enter your name to start the cybersecurity challenge:</p>
+            <input type="text" id="player-name" placeholder="Your Name" maxlength="30">
+            <br>
+            <button onclick="startQuiz()">Start Quiz</button>
+        </div>
+    </div>
+
+    <!-- Result Screen -->
+    <div class="modal hidden" id="result-modal">
+        <div class="modal-content">
+            <div class="result-screen">
+                <h2 id="result-title">Quiz Completed!</h2>
+                <div class="result-player" id="result-player-name">Player: </div>
+                <div class="result-stats">
+                    <div class="stat-card">
+                        <div class="stat-value" id="final-score">0</div>
+                        <div class="stat-label">Final Score</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="time-taken">0:00</div>
+                        <div class="stat-label">Time Taken</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="avg-time">0:00</div>
+                        <div class="stat-label">Avg. Time/Question</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="accuracy">0%</div>
+                        <div class="stat-label">Accuracy</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Three.js background animation
+        let scene, camera, renderer, particles = [];
+        
+        function initBackground() {
+            scene = new THREE.Scene();
+            camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            renderer = new THREE.WebGLRenderer({canvas: document.getElementById('bg-canvas'), alpha: true});
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            
+            // Create particles
+            const geometry = new THREE.SphereGeometry(0.1, 8, 8);
+            const material = new THREE.MeshBasicMaterial({color: 0x00ffff, transparent: true, opacity: 0.6});
+            
+            for(let i = 0; i < 50; i++) { // Reduced particles for mobile performance
+                const particle = new THREE.Mesh(geometry, material);
+                particle.position.set(
+                    (Math.random() - 0.5) * 20,
+                    (Math.random() - 0.5) * 20,
+                    (Math.random() - 0.5) * 20
+                );
+                particle.velocity = {
+                    x: (Math.random() - 0.5) * 0.02,
+                    y: (Math.random() - 0.5) * 0.02,
+                    z: (Math.random() - 0.5) * 0.02
+                };
+                scene.add(particle);
+                particles.push(particle);
+            }
+            
+            camera.position.z = 5;
+            animate();
+        }
+        
+        function animate() {
+            requestAnimationFrame(animate);
+            
+            particles.forEach(particle => {
+                particle.position.x += particle.velocity.x;
+                particle.position.y += particle.velocity.y;
+                particle.position.z += particle.velocity.z;
+                
+                if(Math.abs(particle.position.x) > 10) particle.velocity.x *= -1;
+                if(Math.abs(particle.position.y) > 10) particle.velocity.y *= -1;
+                if(Math.abs(particle.position.z) > 10) particle.velocity.z *= -1;
+                
+                particle.rotation.x += 0.01;
+                particle.rotation.y += 0.01;
+            });
+            
+            renderer.render(scene, camera);
+        }
+        
+        // Quiz Logic
+        const questions = [
+            // 20 Difficult Cybersecurity Questions
+            {
+                "question": "Which attack abuses DNS responses to redirect users to malicious sites?",
+                "options": ["ARP Spoofing", "DNS Spoofing", "MITM", "SQL Injection"],
+                "correct": 1
+            },
+            {
+                "question": "Which tool is commonly used for network packet analysis?",
+                "options": ["Metasploit", "Nmap", "Wireshark", "Burp Suite"],
+                "correct": 2
+            },
+            {
+                "question": "What is the primary purpose of a SIEM system?",
+                "options": ["Block traffic", "Analyze logs and detect threats", "Encrypt data", "Host websites"],
+                "correct": 1
+            },
+            {
+                "question": "Which HTTP header can help mitigate clickjacking attacks?",
+                "options": ["Strict-Transport-Security", "Content-Security-Policy", "X-Frame-Options", "Access-Control-Allow-Origin"],
+                "correct": 2
+            },
+            {
+                "question": "Kerberos protocol primarily uses which encryption method?",
+                "options": ["RSA", "AES", "DES", "ECC"],
+                "correct": 1
+            },
+            {
+                "question": "What is the purpose of the OWASP Top 10?",
+                "options": ["Antivirus list", "Web security risks awareness", "Encryption standards", "Firewall policies"],
+                "correct": 1
+            },
+            {
+                "question": "In cybersecurity, 'Blue Team' refers to?",
+                "options": ["Attackers", "Defenders", "Penetration testers", "Social engineers"],
+                "correct": 1
+            },
+            {
+                "question": "Which of these best mitigates SQL Injection?",
+                "options": ["Firewalls", "Parameterized queries", "Antivirus", "VPN"],
+                "correct": 1
+            },
+            {
+                "question": "What does CVE stand for?",
+                "options": ["Common Vulnerabilities and Exposures", "Cybersecurity Verified Exploits", "Central Vulnerability Exchange", "Common Virus Entry"],
+                "correct": 0
+            },
+            {
+                "question": "Which vulnerability allows attackers to execute arbitrary code by sending specially crafted inputs?",
+                "options": ["Buffer Overflow", "Phishing", "Spoofing", "Ransomware"],
+                "correct": 0
+            },
+            {
+                "question": "What is the function of a WAF (Web Application Firewall)?",
+                "options": ["Protect databases", "Block malicious HTTP traffic", "Encrypt passwords", "Backup files"],
+                "correct": 1
+            },
+            {
+                "question": "Which Linux command is often used to change file permissions?",
+                "options": ["chmod", "ls", "grep", "cat"],
+                "correct": 0
+            },
+            {
+                "question": "Which cybersecurity concept does 'least privilege' enforce?",
+                "options": ["Granting all permissions by default", "Giving only required access", "Sharing admin credentials", "Encrypting all data"],
+                "correct": 1
+            },
+            {
+                "question": "Which type of malware records keystrokes?",
+                "options": ["Worm", "Keylogger", "Trojan", "Spyware"],
+                "correct": 1
+            },
+            {
+                "question": "Which protocol secures email transmission with encryption?",
+                "options": ["IMAP", "POP3", "SMTPS", "FTP"],
+                "correct": 2
+            },
+            {
+                "question": "What is the role of a SOC (Security Operations Center)?",
+                "options": ["Encrypt data", "Monitor and respond to threats", "Develop software", "Store logs only"],
+                "correct": 1
+            },
+            {
+                "question": "What is the difference between Black Hat and White Hat hackers?",
+                "options": ["Tools used", "Intent and legality", "Programming language", "Location"],
+                "correct": 1
+            },
+            {
+                "question": "Which file is commonly targeted in Linux privilege escalation attacks?",
+                "options": ["/etc/passwd", "/etc/shadow", "/etc/hosts", "/etc/fstab"],
+                "correct": 1
+            },
+            {
+                "question": "What is the default port for DNS?",
+                "options": ["21", "25", "53", "110"],
+                "correct": 2
+            },
+            {
+                "question": "Which security model enforces 'no read up, no write down'?",
+                "options": ["Bell-LaPadula", "Biba", "Clark-Wilson", "Chinese Wall"],
+                "correct": 0
+            },
+
+            // 10 Very Difficult Cybersecurity Questions
+            {
+                "question": "Which side-channel attack exploits CPU speculative execution flaws?",
+                "options": ["Heartbleed", "Meltdown", "Shellshock", "Poodle"],
+                "correct": 1
+            },
+            {
+                "question": "Which cryptographic attack tries to find two different inputs that produce the same hash?",
+                "options": ["Brute force", "Collision attack", "Chosen ciphertext", "Timing attack"],
+                "correct": 1
+            },
+            {
+                "question": "What is the main weakness exploited in the POODLE attack?",
+                "options": ["SSL 3.0 padding", "Weak RSA keys", "MD5 collisions", "DNS misconfigurations"],
+                "correct": 0
+            },
+            {
+                "question": "Which algorithm does Diffie-Hellman key exchange primarily rely on?",
+                "options": ["Discrete logarithms", "Prime factorization", "Hash collisions", "Elliptic curve addition"],
+                "correct": 0
+            },
+            {
+                "question": "Which vulnerability allowed remote code execution via Bash environment variables?",
+                "options": ["Spectre", "Heartbleed", "Shellshock", "EternalBlue"],
+                "correct": 2
+            },
+            {
+                "question": "Which attack involves sending malicious inputs to deserialization functions?",
+                "options": ["Race condition", "Deserialization attack", "Privilege escalation", "Watering hole attack"],
+                "correct": 1
+            },
+            {
+                "question": "In Kerberos, what is the role of the Ticket Granting Ticket (TGT)?",
+                "options": ["Encrypts data", "Grants service tickets after authentication", "Stores passwords", "Performs hashing"],
+                "correct": 1
+            },
+            {
+                "question": "Which encryption mode is vulnerable to block shuffling attacks?",
+                "options": ["ECB", "CBC", "GCM", "CTR"],
+                "correct": 0
+            },
+            {
+                "question": "Which attack manipulates machine learning models to produce incorrect outputs?",
+                "options": ["Adversarial attack", "Brute force", "MITM", "SQL Injection"],
+                "correct": 0
+            },
+            {
+                "question": "What does the 'ZK-SNARK' technology in cryptography enable?",
+                "options": ["Zero-knowledge proofs without revealing information", "Quantum-safe encryption", "Fast password hashing", "Blockchain mining optimization"],
+                "correct": 0
+            }
+        ];
+
+        let currentQuestionIndex = 0;
+        let userAnswers = {};
+        let playerName = '';
+        let startTime;
+        let timerInterval;
+        let warningCount = 0;
+        let isEliminated = false;
+        let shuffledQuestions = [];
+        let timeLeft = 30 * 60; // 30 minutes in seconds
+
+        // Shuffle questions
+        function shuffleArray(array) {
+            const shuffled = [...array];
+            for (let i = shuffled.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+            }
+            return shuffled;
+        }
+
+        function formatTime(seconds) {
+            const minutes = Math.floor(seconds / 60);
+            const secs = seconds % 60;
+            return `${minutes}:${secs.toString().padStart(2, '0')}`;
+        }
+
+        function updateTimer() {
+            const timerElement = document.getElementById('timer');
+            timerElement.textContent = `Time: ${formatTime(timeLeft)}`;
+            
+            // Change color based on time remaining
+            if (timeLeft <= 300) { // Last 5 minutes
+                timerElement.style.color = '#ff0080';
+            } else if (timeLeft <= 600) { // Last 10 minutes
+                timerElement.style.color = '#ffaa00';
+            }
+            
+            if (timeLeft <= 0) {
+                endQuiz('timeout');
+                return;
+            }
+            
+            timeLeft--;
+        }
+
+        function startQuiz() {
+            const nameInput = document.getElementById('player-name').value.trim();
+            if (!nameInput) {
+                alert('Please enter your name!');
+                return;
+            }
+            
+            playerName = nameInput;
+            document.getElementById('player-display').textContent = `Player: ${playerName}`;
+            document.getElementById('name-modal').style.display = 'none';
+            
+            // Try to enter fullscreen (not required on mobile)
+            if (document.documentElement.requestFullscreen && window.innerWidth > 768) {
+                document.documentElement.requestFullscreen().catch(() => {
+                    // Fullscreen failed, continue anyway
+                });
+            }
+            
+            // Shuffle questions and start
+            shuffledQuestions = shuffleArray(questions);
+            startTime = Date.now();
+            startTimer();
+            displayQuestion();
+            setupEventListeners();
+        }
+
+        function startTimer() {
+            updateTimer(); // Initial call
+            timerInterval = setInterval(updateTimer, 1000);
+        }
+
+        function displayQuestion() {
+            const question = shuffledQuestions[currentQuestionIndex];
+            document.getElementById('question-text').textContent = question.question;
+            document.getElementById('question-counter').textContent = 
+                `${currentQuestionIndex + 1} / ${shuffledQuestions.length}`;
+            
+            const optionsContainer = document.getElementById('options-container');
+            optionsContainer.innerHTML = '';
+            
+            question.options.forEach((option, index) => {
+                const optionDiv = document.createElement('div');
+                optionDiv.className = 'option';
+                optionDiv.textContent = `${String.fromCharCode(65 + index)}. ${option}`;
+                optionDiv.onclick = () => selectOption(index);
+                
+                if (userAnswers[currentQuestionIndex] === index) {
+                    optionDiv.classList.add('selected');
+                }
+                
+                optionsContainer.appendChild(optionDiv);
+            });
+            
+            updateNavigation();
+        }
+
+        function selectOption(optionIndex) {
+            userAnswers[currentQuestionIndex] = optionIndex;
+            
+            // Update visual selection
+            document.querySelectorAll('.option').forEach((opt, idx) => {
+                opt.classList.toggle('selected', idx === optionIndex);
+            });
+            
+            updateSubmitButton();
+        }
+
+        function updateNavigation() {
+            document.getElementById('prev-btn').disabled = currentQuestionIndex === 0;
+            document.getElementById('next-btn').disabled = currentQuestionIndex === shuffledQuestions.length - 1;
+        }
+
+        function updateSubmitButton() {
+            const allAnswered = shuffledQuestions.every((_, index) => userAnswers[index] !== undefined);
+            document.getElementById('submit-btn').disabled = !allAnswered;
+        }
+
+        function nextQuestion() {
+            if (currentQuestionIndex < shuffledQuestions.length - 1) {
+                currentQuestionIndex++;
+                displayQuestion();
+            }
+        }
+
+        function prevQuestion() {
+            if (currentQuestionIndex > 0) {
+                currentQuestionIndex--;
+                displayQuestion();
+            }
+        }
+
+        function showWarning() {
+            warningCount++;
+            
+            const warningDiv = document.createElement('div');
+            warningDiv.className = 'warning';
+            
+            if (warningCount === 1) {
+                warningDiv.innerHTML = `
+                    <h3>⚠️ WARNING ⚠️</h3>
+                    <p>You attempted to switch tabs or exit fullscreen!</p>
+                    <p><strong>This is your ONLY warning.</strong></p>
+                    <p>Next violation will result in automatic elimination!</p>
+                `;
+                
+                // Try to force fullscreen again after warning (only on desktop)
+                setTimeout(() => {
+                    if (document.documentElement.requestFullscreen && window.innerWidth > 768) {
+                        document.documentElement.requestFullscreen().catch(() => {
+                            // Fullscreen failed, continue anyway
+                        });
+                    }
+                    warningDiv.remove();
+                }, 4000);
+                
+                setTimeout(() => warningDiv.remove(), 4000);
+            } else {
+                endQuiz('eliminated');
+                return;
+            }
+            
+            document.body.appendChild(warningDiv);
+        }
+
+        function endQuiz(reason) {
+            clearInterval(timerInterval);
+            
+            const endTime = Date.now();
+            const totalTime = Math.floor((endTime - startTime) / 1000);
+            const minutes = Math.floor(totalTime / 60);
+            const seconds = totalTime % 60;
+            const avgTimePerQuestion = Math.floor(totalTime / shuffledQuestions.length);
+            const avgMinutes = Math.floor(avgTimePerQuestion / 60);
+            const avgSeconds = avgTimePerQuestion % 60;
+            
+            let score = 0;
+            shuffledQuestions.forEach((question, index) => {
+                if (userAnswers[index] === question.correct) {
+                    score++;
+                }
+            });
+            
+            const accuracy = Math.round((score / shuffledQuestions.length) * 100);
+            
+            // Update result display
+            document.getElementById('result-player-name').textContent = `Player: ${playerName}`;
+            document.getElementById('final-score').textContent = `${score}/${shuffledQuestions.length}`;
+            document.getElementById('time-taken').textContent = `${minutes}:${seconds.toString().padStart(2, '0')}`;
+            document.getElementById('avg-time').textContent = `${avgMinutes}:${avgSeconds.toString().padStart(2, '0')}`;
+            document.getElementById('accuracy').textContent = `${accuracy}%`;
+            
+            if (reason === 'eliminated') {
+                document.getElementById('result-title').textContent = '❌ ELIMINATED!';
+                document.getElementById('result-title').style.color = '#ff0080';
+                isEliminated = true;
+            } else if (reason === 'timeout') {
+                document.getElementById('result-title').textContent = '⏰ Time\'s Up!';
+                document.getElementById('result-title').style.color = '#ffaa00';
+            } else {
+                document.getElementById('result-title').textContent = '✅ Quiz Completed!';
+                document.getElementById('result-title').style.color = '#00ff80';
+            }
+            
+            document.getElementById('result-modal').classList.remove('hidden');
+        }
+
+        function setupEventListeners() {
+            // Navigation buttons
+            document.getElementById('prev-btn').onclick = prevQuestion;
+            document.getElementById('next-btn').onclick = nextQuestion;
+            document.getElementById('submit-btn').onclick = () => endQuiz('completed');
+            
+            // Anti-cheat measures (only for desktop)
+            if (window.innerWidth > 768) {
+                document.addEventListener('visibilitychange', () => {
+                    if (document.hidden && !isEliminated) {
+                        showWarning();
+                    }
+                });
+                
+                document.addEventListener('fullscreenchange', () => {
+                    if (!document.fullscreenElement && !isEliminated) {
+                        showWarning();
+                    }
+                });
+                
+                // Prevent common cheating attempts
+                document.addEventListener('keydown', (e) => {
+                    // Prevent F12, Ctrl+Shift+I, Ctrl+U, F11, and any Ctrl combination
+                    if (e.key === 'F12' || 
+                        e.key === 'F11' ||
+                        e.ctrlKey ||
+                        (e.altKey && e.key === 'Tab')) {
+                        e.preventDefault();
+                        showWarning();
+                    }
+                });
+                
+                // Prevent right-click
+                document.addEventListener('contextmenu', (e) => {
+                    e.preventDefault();
+                });
+                
+                // Prevent text selection
+                document.addEventListener('selectstart', (e) => {
+                    e.preventDefault();
+                });
+            }
+        }
+
+        // Handle window resize
+        window.addEventListener('resize', () => {
+            if (renderer) {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            }
+        });
+
+        // Initialize background animation
+        window.addEventListener('load', () => {
+            initBackground();
+            
+            // Focus on name input
+            document.getElementById('player-name').focus();
+            
+            // Allow Enter to start quiz
+            document.getElementById('player-name').addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') {
+                    startQuiz();
+                }
+            });
+        });
+
+        // Prevent page refresh/close during quiz (only on desktop)
+        window.addEventListener('beforeunload', (e) => {
+            if (startTime && !isEliminated && document.getElementById('result-modal').classList.contains('hidden') && window.innerWidth > 768) {
+                e.preventDefault();
+                e.returnValue = '';
+                return '';
+            }
+        });
+    </script>
+</body>
+</html>
